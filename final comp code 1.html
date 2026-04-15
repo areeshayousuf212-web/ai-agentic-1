@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentinel AI - Cyber Dashboard</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Poppins:wght@700;900&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#020617',
+                        navy_light: '#0F172A',
+                        indigo_p: '#6366F1',
+                        cyan_a: '#22D3EE',
+                        green_s: '#4ADE80',
+                        amber_w: '#FBBF24',
+                        red_c: '#FB7185'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Poppins', 'sans-serif']
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        glow: {
+                            '0%': { 'box-shadow': '0 0 5px rgba(99, 102, 241, 0.2), 0 0 10px rgba(99, 102, 241, 0.2)' },
+                            '100%': { 'box-shadow': '0 0 15px rgba(99, 102, 241, 0.6), 0 0 30px rgba(99, 102, 241, 0.4)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .glass {
+                @apply bg-white/[0.03] backdrop-blur-2xl border border-white/10;
+            }
+            .glass-hover {
+                @apply hover:bg-white/[0.08] hover:border-white/20 transition-all duration-500;
+            }
+            .aurora {
+                background: 
+                    radial-gradient(circle at 0% 0%, rgba(99, 102, 241, 0.15) 0%, transparent 50%),
+                    radial-gradient(circle at 100% 0%, rgba(34, 211, 238, 0.1) 0%, transparent 50%),
+                    radial-gradient(circle at 50% 100%, rgba(168, 85, 247, 0.1) 0%, transparent 50%);
+            }
+            .neon-text-indigo { text-shadow: 0 0 10px rgba(99, 102, 241, 0.5); }
+            .neon-border-indigo { border-color: rgba(99, 102, 241, 0.5); box-shadow: 0 0 15px rgba(99, 102, 241, 0.3); }
+        }
+    </style>
+</head>
+
+<body class="bg-navy text-slate-300 font-sans min-h-screen aurora">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- COMPONENTS ---
+
+        const StatCard = ({ title, value, icon: Icon, trend, colorClass }) => (
+            <div className="glass p-7 rounded-[2rem] glass-hover group relative overflow-hidden">
+                <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${colorClass.replace('bg-', 'from-')}/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500`}></div>
+                <div className="flex justify-between items-start mb-6">
+                    <div className={`p-4 rounded-2xl bg-opacity-10 ${colorClass} shadow-inner`}>
+                        <div className={`w-6 h-6 ${colorClass.replace('bg-', 'text-')}`}>
+                            <i data-lucide={Icon}></i>
+                        </div>
+                    </div>
+                    <span className={`text-[10px] font-black tracking-widest px-3 py-1 rounded-full border ${trend > 0 ? 'text-green_s border-green_s/20 bg-green_s/5' : 'text-red_c border-red_c/20 bg-red_c/5'}`}>
+                        {trend > 0 ? '↑' : '↓'} {Math.abs(trend)}%
+                    </span>
+                </div>
+                <h3 className="text-4xl font-display font-black tracking-tight mb-2 text-white leading-none">{value}</h3>
+                <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">{title}</p>
+            </div>
+        );
+
+        const SecurityGauge = ({ score }) => {
+            const getColor = (s) => {
+                if (s >= 80) return '#4ADE80';
+                if (s >= 50) return '#FBBF24';
+                return '#FB7185';
+            };
+            const color = getColor(score);
+            const circumference = 2 * Math.PI * 40;
+            const offset = circumference - (score / 100) * circumference;
+
+            return (
+                <div className="flex flex-col items-center relative">
+                    <div className="absolute inset-0 bg-indigo_p/5 blur-3xl rounded-full"></div>
+                    <div className="relative w-56 h-56">
+                        <svg className="w-full h-full -rotate-90 drop-shadow-[0_0_15px_rgba(99,102,241,0.2)]" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" stroke="currentColor" strokeWidth="6" fill="transparent" className="text-white/5" />
+                            <circle cx="50" cy="50" r="40" stroke={color} strokeWidth="6" fill="transparent"
+                                strokeDasharray={circumference} strokeDashoffset={offset} strokeLinecap="round" className="transition-all duration-1000 ease-out" />
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center">
+                            <span className="text-6xl font-display font-black text-white" style={{ textShadow: `0 0 20px ${color}44` }}>{score}</span>
+                            <span className="text-[9px] uppercase tracking-[0.3em] font-black text-slate-500 mt-1">Safety Index</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const SidebarItem = ({ icon: Icon, label, active, onClick }) => (
+            <button onClick={onClick} className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all duration-500 group relative overflow-hidden ${active ? 'text-white' : 'text-slate-500 hover:text-slate-200'}`}>
+                {active && <div className="absolute inset-0 bg-gradient-to-r from-indigo_p to-indigo_p/80 shadow-[0_0_20px_rgba(99,102,241,0.4)]"></div>}
+                {!active && <div className="absolute inset-0 bg-white/0 group-hover:bg-white/[0.03]"></div>}
+
+                <div className="relative z-10 w-5 h-5 transition-transform duration-500 group-hover:scale-110"><i data-lucide={Icon}></i></div>
+                <span className="relative z-10 font-bold text-sm tracking-tight">{label}</span>
+                {active && <div className="relative z-10 ml-auto w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_8px_white]"></div>}
+            </button>
+        );
+
+        // --- VIEWS ---
+
+        const LoginPage = ({ onLogin }) => {
+            const [email, setEmail] = useState('admin@sentinel.ai');
+            const [password, setPassword] = useState('password123');
+            const [loading, setLoading] = useState(false);
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setLoading(true);
+                setTimeout(onLogin, 1500);
+            };
+
+            return (
+                <div className="flex items-center justify-center min-h-screen px-4 aurora">
+                    <div className="glass w-full max-w-md p-12 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden text-center">
+                        <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo_p via-cyan_a to-indigo_p animate-pulse"></div>
+
+                        <div className="mb-12 relative inline-block">
+                            <div className="absolute inset-0 bg-indigo_p/30 blur-2xl rounded-full"></div>
+                            <div className="relative w-20 h-20 bg-indigo_p rounded-3xl flex items-center justify-center text-white shadow-[0_0_30px_rgba(99,102,241,0.5)]">
+                                <div className="w-10 h-10"><i data-lucide="shield-check"></i></div>
+                            </div>
+                        </div>
+
+                        <h2 className="text-4xl font-display font-black text-white mb-3 tracking-tight">Access Gate</h2>
+                        <p className="text-slate-500 font-bold text-xs uppercase tracking-[0.2em] mb-12">Neural Identity Verification</p>
+
+                        <form onSubmit={handleSubmit} className="space-y-7 text-left">
+                            <div className="space-y-3">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.15em] ml-1">Identity Chain</label>
+                                <input className="w-full glass bg-white/[0.02] outline-none px-5 py-4 rounded-2xl text-white focus:border-indigo_p/50 focus:bg-white/[0.05] transition-all font-medium" value={email} onChange={e => setEmail(e.target.value)} required />
+                            </div>
+                            <div className="space-y-3">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.15em] ml-1">Pattern Sequence</label>
+                                <input type="password" className="w-full glass bg-white/[0.02] outline-none px-5 py-4 rounded-2xl text-white focus:border-indigo_p/50 focus:bg-white/[0.05] transition-all font-medium" value={password} onChange={e => setPassword(e.target.value)} required />
+                            </div>
+                            <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider px-1">
+                                <label className="flex items-center gap-2 cursor-pointer text-slate-500 hover:text-indigo_p transition-colors">
+                                    <input type="checkbox" className="w-4 h-4 rounded border-white/10 bg-white/5 accent-indigo_p" /> Stay Persistent
+                                </label>
+                                <a href="#" className="text-indigo_p hover:text-cyan_a transition-colors">Lost Access?</a>
+                            </div>
+                            <button className="w-full bg-indigo_p hover:bg-indigo-500 text-white font-black uppercase tracking-widest text-xs py-5 rounded-2xl shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 mt-4" disabled={loading}>
+                                {loading ? 'Syncing Alpha Nodes...' : 'Establish Connection'}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )
+        }
+
+        const Dashboard = ({ onLogout }) => {
+            const [activeView, setActiveView] = useState('dashboard');
+            const [score, setScore] = useState(0);
+
+            useEffect(() => {
+                setTimeout(() => setScore(84), 500);
+            }, []);
+
+            return (
+                <div className="flex min-h-screen">
+                    {/* Sidebar */}
+                    <aside className="w-80 glass border-r-0 fixed h-full p-10 flex flex-col z-50">
+                        <div className="flex items-center gap-4 mb-16 px-2">
+                            <div className="w-11 h-11 bg-gradient-to-tr from-indigo_p to-cyan_a rounded-2xl flex items-center justify-center text-white shadow-[0_0_20px_rgba(99,102,241,0.3)]">
+                                <i data-lucide="shield"></i>
+                            </div>
+                            <span className="text-2xl font-display font-black tracking-tighter text-white uppercase italic">Sent<span className="text-indigo_p">AI</span></span>
+                        </div>
+                        <nav className="space-y-3">
+                            <SidebarItem icon="layout-dashboard" label="Command Hub" active={activeView === 'dashboard'} onClick={() => setActiveView('dashboard')} />
+                            <SidebarItem icon="activity" label="Neural Logs" active={activeView === 'logs'} onClick={() => setActiveView('logs')} />
+                            <SidebarItem icon="bell-ring" label="Threat Matrix" active={activeView === 'alerts'} onClick={() => setActiveView('alerts')} />
+                            <SidebarItem icon="settings" label="Core Config" active={activeView === 'settings'} onClick={() => setActiveView('settings')} />
+                        </nav>
+
+                        <div className="mt-auto">
+                            <div className="glass p-6 rounded-3xl bg-indigo_p/[0.02] border-indigo_p/10 mb-8 relative overflow-hidden group">
+                                <div className="absolute -top-10 -right-10 w-24 h-24 bg-indigo_p/10 rounded-full blur-2xl group-hover:bg-indigo_p/20 transition-colors"></div>
+                                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-indigo_p mb-2">Tier 5 Support</p>
+                                <p className="text-xs text-slate-400 mb-5 font-bold leading-relaxed">Neural diagnostics required? Connect to Nexus.</p>
+                                <button className="w-full text-[10px] font-black uppercase tracking-widest text-white bg-white/5 hover:bg-white/10 border border-white/5 py-3 rounded-xl transition-all">Link Nexus</button>
+                            </div>
+                            <button onClick={onLogout} className="w-full flex items-center gap-4 px-6 py-4 text-red_c hover:bg-red_c/10 rounded-2xl font-black uppercase tracking-widest text-[10px] transition-all group">
+                                <div className="w-5 h-5 group-hover:rotate-12 transition-transform"><i data-lucide="log-out"></i></div>
+                                <span>Terminate</span>
+                            </button>
+                        </div>
+                    </aside>
+
+                    {/* Main Content */}
+                    <main className="flex-1 ml-80 px-16 py-12">
+                        <nav className="flex justify-between items-center mb-16">
+                            <div>
+                                <h1 className="text-4xl font-display font-black text-white tracking-tight mb-2">System Authority</h1>
+                                <div className="flex items-center gap-3">
+                                    <div className="w-2 h-2 rounded-full bg-green_s animate-pulse shadow-[0_0_8px_#4ADE80]"></div>
+                                    <p className="text-slate-500 font-black text-[10px] uppercase tracking-[0.2em]">Global Mesh State: <span className="text-green_s">Synchronized</span></p>
+                                </div>
+                            </div>
+                            <div className="flex items-center gap-8">
+                                <div className="relative glass p-3.5 rounded-2xl cursor-pointer hover:bg-white/10 transition-colors group">
+                                    <div className="w-6 h-6 text-slate-400 group-hover:text-white"><i data-lucide="bell"></i></div>
+                                    <div className="absolute top-3.5 right-4 w-2 h-2 bg-red_c rounded-full border-2 border-navy shadow-[0_0_8px_#FB7185]"></div>
+                                </div>
+                                <div className="flex items-center gap-4 pl-8 border-l border-white/10 cursor-pointer group">
+                                    <div className="text-right">
+                                        <p className="text-sm font-black text-white tracking-tight group-hover:text-indigo_p transition-colors uppercase">Admin.X</p>
+                                        <div className="inline-block px-2 py-0.5 bg-indigo_p/10 border border-indigo_p/20 rounded-md">
+                                            <p className="text-[9px] uppercase font-black text-indigo_p tracking-widest leading-none">Root Access</p>
+                                        </div>
+                                    </div>
+                                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo_p to-cyan_a p-[1.5px] shadow-[0_0_20px_rgba(99,102,241,0.2)]">
+                                        <div className="w-full h-full bg-navy rounded-2xl flex items-center justify-center font-black text-indigo_p text-lg italic">X</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </nav>
+
+                        <div className="grid grid-cols-12 gap-10">
+                            <div className="col-span-8 space-y-10">
+                                <div className="grid grid-cols-2 gap-10">
+                                    <StatCard title="Total Detections" value="1,284" icon="shield-check" trend={18} colorClass="bg-indigo_p" />
+                                    <StatCard title="Active Threats" value="12" icon="flame" trend={-4} colorClass="bg-red_c" />
+                                    <StatCard title="System Health" value="99.9%" icon="heart-pulse" trend={0.1} colorClass="bg-green_s" />
+                                    <StatCard title="Audit Requests" value="442" icon="fingerprint" trend={12} colorClass="bg-cyan_a" />
+                                </div>
+
+                                <div className="glass p-10 rounded-[2.5rem] relative overflow-hidden">
+                                    <div className="absolute top-0 right-0 w-64 h-64 bg-indigo_p/5 blur-[100px] rounded-full"></div>
+                                    <div className="flex justify-between items-center mb-10 relative z-10">
+                                        <div>
+                                            <h3 className="text-2xl font-display font-black text-white tracking-tight">Telemetry Stream</h3>
+                                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mt-1">Live Operational Ledger</p>
+                                        </div>
+                                        <button className="text-[10px] font-black text-indigo_p bg-indigo_p/5 border border-indigo_p/20 px-5 py-2.5 rounded-xl uppercase tracking-widest hover:bg-indigo_p/10 transition-colors">Master Logs</button>
+                                    </div>
+                                    <div className="overflow-x-auto relative z-10">
+                                        <table className="w-full text-left">
+                                            <thead>
+                                                <tr className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em] opacity-60">
+                                                    <th className="pb-6 px-4">Node Origin</th>
+                                                    <th className="pb-6 px-4">Action Signature</th>
+                                                    <th className="pb-6 px-4">Threat State</th>
+                                                    <th className="pb-6 px-4">Sync Time</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="text-sm font-bold">
+                                                {[
+                                                    { hub: 'US-East-Alpha', event: 'Credential Spray', risk: 'Mitigated', time: '12:44:02', color: 'green_s' },
+                                                    { hub: 'EU-West-Zeta', event: 'Zero-Day Probe', risk: 'Critical', time: '12:42:15', color: 'red_c', pulse: true },
+                                                    { hub: 'AP-South-Omega', event: 'Sync Anomaly', risk: 'Scanning', time: '12:38:59', color: 'amber_w' },
+                                                    { hub: 'Global-Core', event: 'Health Sync', risk: 'Success', time: '12:31:04', color: 'green_s' }
+                                                ].map((log, i) => (
+                                                    <tr key={i} className="group hover:bg-white/[0.03] transition-all duration-300">
+                                                        <td className="py-6 px-4 text-white font-extrabold tracking-tight italic">{log.hub}</td>
+                                                        <td className="py-6 px-4 text-slate-400 group-hover:text-slate-200 transition-colors">{log.event}</td>
+                                                        <td className="py-6 px-4">
+                                                            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest bg-${log.color}/10 text-${log.color} border border-${log.color}/20 ${log.pulse ? 'animate-pulse-slow shadow-[0_0_15px_rgba(251,113,133,0.3)]' : ''}`}>
+                                                                {log.pulse && <div className={`w-1.5 h-1.5 rounded-full bg-${log.color} animate-ping`}></div>}
+                                                                {log.risk}
+                                                            </div>
+                                                        </td>
+                                                        <td className="py-6 px-4 text-slate-600 font-mono text-[11px] group-hover:text-slate-400 transition-colors">{log.time}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="col-span-4 space-y-10">
+                                <div className="glass p-12 rounded-[2.5rem] text-center relative overflow-hidden group">
+                                    <div className="absolute inset-0 bg-gradient-to-b from-indigo_p/[0.03] to-transparent"></div>
+                                    <div className="absolute -top-20 -right-20 w-48 h-48 bg-cyan_a/5 rounded-full blur-[80px]"></div>
+                                    <h3 className="text-xl font-display font-black text-white mb-10 tracking-tight uppercase">Safety Index</h3>
+                                    <SecurityGauge score={score} />
+                                    <div className="mt-12 space-y-3">
+                                        <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                                            <div className="h-full bg-gradient-to-r from-indigo_p to-cyan_a animate-pulse" style={{ width: `${score}%` }}></div>
+                                        </div>
+                                        <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">Global Integrity: <span className="text-green_s">99.98%</span></p>
+                                    </div>
+                                </div>
+
+                                <div className="glass p-10 rounded-[2.5rem] relative overflow-hidden">
+                                    <h3 className="text-xl font-display font-black text-white mb-8 tracking-tight uppercase">Threat Intel</h3>
+                                    <div className="space-y-5">
+                                        {[
+                                            { title: 'Brute Force Node 5', time: '2m ago', color: 'red_c', critical: true },
+                                            { title: 'API Sync Delayed', time: '15m ago', color: 'amber_w', critical: false },
+                                            { title: 'Core Shield Update', time: '1h ago', color: 'indigo_p', critical: false }
+                                        ].map((alert, i) => (
+                                            <div key={i} className={`flex gap-5 p-5 rounded-3xl transition-all duration-300 group cursor-pointer border ${alert.critical ? 'bg-red_c/[0.03] border-red_c/10 hover:border-red_c/20' : 'bg-white/[0.02] border-white/5 hover:border-white/10'}`}>
+                                                <div className="relative">
+                                                    <div className={`w-3 h-3 rounded-full mt-2 bg-${alert.color} ${alert.critical ? 'animate-ping opacity-75 shadow-[0_0_12px_rgba(251,113,133,1)]' : ''}`}></div>
+                                                    <div className={`absolute top-2 left-0 w-3 h-3 rounded-full bg-${alert.color} ${alert.critical ? 'shadow-[0_0_10px_rgba(251,113,133,0.5)]' : ''}`}></div>
+                                                </div>
+                                                <div>
+                                                    <p className={`text-sm font-black tracking-tight group-hover:text-white transition-colors ${alert.critical ? 'text-red_c' : 'text-slate-200'}`}>{alert.title}</p>
+                                                    <p className="text-[10px] font-bold text-slate-500 mt-1 uppercase tracking-widest leading-none">{alert.time} • Secure Mesh</p>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <button className="w-full mt-8 py-4 rounded-2xl border border-white/5 text-[10px] font-black uppercase text-slate-500 hover:text-white hover:bg-white/5 transition-all tracking-[0.2em]">Full Audit Path</button>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            )
+        }
+
+        const App = () => {
+            const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+            useEffect(() => {
+                lucide.createIcons();
+            }, [isLoggedIn]);
+
+            return isLoggedIn ? <Dashboard onLogout={() => setIsLoggedIn(false)} /> : <LoginPage onLogin={() => setIsLoggedIn(true)} />;
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>
